@@ -10,6 +10,22 @@ from .core import LotteryError, LotteryPool, normalize_participants
 DEFAULT_PARTICIPANTS = "张三\n李四\n王五\n赵六"
 
 
+def parse_draw_count(raw_value: str) -> int:
+    value = raw_value.strip()
+    if not value:
+        raise LotteryError("请输入有效人数")
+
+    try:
+        count = int(value)
+    except ValueError as exc:
+        raise LotteryError("请输入有效人数") from exc
+
+    if count <= 0:
+        raise LotteryError("人数必须大于 0")
+
+    return count
+
+
 class LotteryApp(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
@@ -87,8 +103,9 @@ class LotteryApp(tk.Tk):
         controls.columnconfigure(1, weight=1)
 
         ttk.Label(controls, text="人数", style="Panel.TLabel").grid(row=0, column=0, sticky="w", padx=(0, 8))
-        self.draw_count = tk.IntVar(value=1)
-        ttk.Spinbox(controls, from_=1, to=999, textvariable=self.draw_count, width=8).grid(row=0, column=1, sticky="w")
+        self.draw_count = tk.StringVar(value="1")
+        self.draw_count_input = ttk.Spinbox(controls, from_=1, to=999, textvariable=self.draw_count, width=8)
+        self.draw_count_input.grid(row=0, column=1, sticky="w")
 
         action_bar = ttk.Frame(right_panel, style="Panel.TFrame")
         action_bar.grid(row=2, column=0, sticky="ew")
@@ -141,8 +158,8 @@ class LotteryApp(tk.Tk):
             if self._pool is None:
                 raise LotteryError("At least one participant is required")
 
-            winners = self._pool.draw(int(self.draw_count.get()))
-        except (LotteryError, tk.TclError) as exc:
+            winners = self._pool.draw(parse_draw_count(self.draw_count.get()))
+        except LotteryError as exc:
             messagebox.showerror("无法抽奖", str(exc))
             return
 
@@ -186,8 +203,10 @@ class LotteryApp(tk.Tk):
     def _update_stats(self) -> None:
         if self._pool is None:
             self.stats_label.configure(text="共 0 人 · 剩余 0 人")
+            self.draw_count_input.configure(to=1)
             return
 
+        self.draw_count_input.configure(to=max(1, self._pool.remaining_count))
         self.stats_label.configure(text=f"共 {self._pool.total_count} 人 · 剩余 {self._pool.remaining_count} 人")
 
 
