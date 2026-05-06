@@ -1,6 +1,7 @@
 import unittest
 
 from src.lottery.core import LotteryError, LotteryPool, normalize_participants
+from src.lottery.app import parse_draw_count
 
 
 class NormalizeParticipantsTests(unittest.TestCase):
@@ -40,6 +41,19 @@ class LotteryPoolTests(unittest.TestCase):
 
         self.assertEqual(pool.remaining_count, 2)
         self.assertEqual(pool.winners, [])
+
+
+class DrawCountParsingTests(unittest.TestCase):
+    def test_parses_positive_draw_count(self) -> None:
+        self.assertEqual(parse_draw_count("3"), 3)
+
+    def test_rejects_non_numeric_draw_count(self) -> None:
+        with self.assertRaisesRegex(LotteryError, "请输入有效人数"):
+            parse_draw_count("abc")
+
+    def test_rejects_zero_draw_count(self) -> None:
+        with self.assertRaisesRegex(LotteryError, "人数必须大于 0"):
+            parse_draw_count("0")
 
 
 if __name__ == "__main__":
